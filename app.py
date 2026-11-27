@@ -1,26 +1,44 @@
 
+
 import streamlit as st
 import joblib
 import re
 import string
 import nltk
+import os
 
 from nltk.tokenize import word_tokenize
 from nltk.corpus import stopwords
 from nltk.stem import WordNetLemmatizer
 
-# Download required NLTK resources
+# Page configuration
+st.set_page_config(
+    page_title="BBC News Classifier",
+    page_icon="📰",
+    layout="centered"
+)
 
-# Load trained model
-model = joblib.load('bbc_news_model.pkl')
+# Download NLTK resources
+nltk_data_dir = os.path.join(os.path.expanduser("~"), "nltk_data")
+os.makedirs(nltk_data_dir, exist_ok=True)
+nltk.data.path.append(nltk_data_dir)
+
+for resource in ["punkt_tab", "stopwords", "wordnet"]:
+    nltk.download(
+        resource,
+        download_dir=nltk_data_dir,
+        quiet=True
+    )
 
 # Initialize NLP tools
-stop_words = set(stopwords.words('english'))
+stop_words = set(stopwords.words("english"))
 lemmatizer = WordNetLemmatizer()
 
-# Text preprocessing function
-def preprocess_text(text):
+# Load trained model
+model = joblib.load("bbc_news_model.pkl")
 
+# Text preprocessing
+def preprocess_text(text):
     text = text.lower()
     text = re.sub(r'<.*?>', '', text)
     text = re.sub(r'https?://\S+|www\.\S+', '', text)
@@ -36,26 +54,19 @@ def preprocess_text(text):
     return ' '.join(tokens)
 
 
-# Streamlit page
-st.set_page_config(
-    page_title="BBC News Classifier",
-    page_icon="📰"
-)
-
+# Application interface
 st.title("📰 BBC News Classification")
 st.write("Enter a news article to predict its category.")
 
-# User input
 article = st.text_area(
     "Paste your news article here:",
     height=250,
     placeholder="Enter news article text..."
 )
 
-# Prediction button
-if st.button("Predict News Category"):
+if st.button("🔍 Predict News Category", type="primary"):
 
-    if article.strip() == "":
+    if not article.strip():
         st.warning("Please enter a news article.")
 
     else:
@@ -73,4 +84,8 @@ if st.button("Predict News Category"):
                 probabilities = model.predict_proba([cleaned_text])[0]
                 confidence = max(probabilities) * 100
 
-                st.write(f"Prediction confidence: {confidence:.2f}%")
+                st.metric(
+                    "Prediction Confidence",
+                    f"{confidence:.2f}%"
+                )
+
